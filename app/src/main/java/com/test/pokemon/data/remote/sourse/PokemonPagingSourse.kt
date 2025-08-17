@@ -19,12 +19,12 @@ class PokemonPagingSource(
             val page = params.key ?: 0
             val response = api.getPokemonList(offset = page * PAGE_SIZE, limit = PAGE_SIZE)
             val pokemonEntities = response.results.map { it.toPokemonEntity() }
-            dao.insertPokemons(pokemonEntities)
+            //dao.insertPokemons(pokemonEntities)
 
             val filteredEntities = if (query.isBlank()) {
                 pokemonEntities
             } else {
-                dao.searchPokemons(query)
+                pokemonEntities.filter { it.name.contains(query, ignoreCase = true) }
             }
 
             LoadResult.Page(
@@ -33,17 +33,20 @@ class PokemonPagingSource(
                 nextKey = if (response.next == null) null else page + 1
             )
         } catch (e: IOException) {
-            // Fallback to local data
-            val localData = if (query.isBlank()) {
-                dao.getPokemons(query).load(params)
-            } else {
-                LoadResult.Page(
-                    data = dao.searchPokemons(query),
-                    prevKey = null,
-                    nextKey = null
-                )
+            try {
+                val localData = if (query.isBlank()) {
+                    dao.getPokemons(query).load(params)
+                } else {
+                    LoadResult.Page(
+                        data = dao.searchPokemons(query),
+                        prevKey = null,
+                        nextKey = null
+                    )
+                }
+                localData as? LoadResult.Page<Int, PokemonEntity> ?: LoadResult.Error(e)
+            } catch (dbException: Exception) {
+                LoadResult.Error(dbException)
             }
-            localData as? LoadResult.Page<Int, PokemonEntity> ?: LoadResult.Error(e)
         } catch (e: Exception) {
             LoadResult.Error(e)
         }

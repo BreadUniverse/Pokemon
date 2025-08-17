@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.test.pokemon.data.local.dao.PokemonDao
 import com.test.pokemon.data.local.PokemonDatabase
+import com.test.pokemon.data.local.dao.PokemonTypeDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -44,5 +45,11 @@ object DataModule {
     @Singleton
     fun providePokemonDao(database: PokemonDatabase): PokemonDao {
         return database.pokemonDao()
+    }
+
+    @Provides
+    @Singleton
+    fun providePokemonTypeDao(database: PokemonDatabase): PokemonTypeDao {
+        return database.pokemonTypeDao()
     }
 }

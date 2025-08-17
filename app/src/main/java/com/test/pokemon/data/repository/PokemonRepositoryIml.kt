@@ -46,7 +46,7 @@ class PokemonRepositoryImpl @Inject constructor(
         // Load first page to trigger remote refresh
         val pokemonList = api.getPokemonList(offset = 0, limit = PAGE_SIZE)
         val pokemonEntities = pokemonList.results.map { it.toPokemonEntity() }
-        dao.insertPokemons(pokemonEntities)
+        //dao.insertPokemons(pokemonEntities)
     }
 
     companion object {

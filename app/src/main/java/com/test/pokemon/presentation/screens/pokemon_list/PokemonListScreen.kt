@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,77 +30,93 @@ fun PokemonListScreen(
     navController: NavController,
     viewModel: PokemonListViewModel = hiltViewModel()
 ) {
+    val searchQuery by viewModel.searchQuery.collectAsState()
     val pokemonList = viewModel.pokemonList.collectAsLazyPagingItems()
-    var searchQuery by remember { mutableStateOf("") }
     var isSearching by remember { mutableStateOf(false) }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(R.string.pokemon_list)) },
+                title = {
+                    if (!isSearching) {
+                        Text(text = stringResource(R.string.pokemon_list))
+                    }
+                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
-                actions = {
-                    IconButton(onClick = { isSearching = true }) {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
+                navigationIcon = {
+                    if (isSearching) {
+                        IconButton(onClick = { isSearching = false }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
                     }
-                    FilterButton(onClick = { navController.navigate(Screen.Filter.route) })
+                },
+                actions = {
+                    if (!isSearching) {
+                        IconButton(onClick = { isSearching = true }) {
+                            Icon(Icons.Default.Search, contentDescription = "Search")
+                        }
+                        FilterButton(onClick = { navController.navigate(Screen.Filter.route) })
+                    }
                 }
             )
         }
     ) { paddingValues ->
         Box(modifier = Modifier.padding(paddingValues)) {
-            if (isSearching) {
-                SearchBar(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onSearch = { viewModel.onSearch(it) },
-                    onClose = { isSearching = false }
-                )
-            }
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(8.dp)
-            ) {
-                items(pokemonList.itemCount) { index ->
-                    pokemonList[index]?.let { pokemon ->
-                        PokemonItem(pokemon = pokemon)
-                    }
+            Column {
+                if (isSearching) {
+                    SearchBar(
+                        query = searchQuery,
+                        onQueryChange = { viewModel.onSearch(it) },
+                        onSearch = { viewModel.onSearch(it) },
+                        onClose = { isSearching = false },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
-                when (pokemonList.loadState.refresh) {
-                    is LoadState.Loading -> {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(2),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(8.dp)
+                ) {
+                    items(pokemonList.itemCount) { index ->
+                        pokemonList[index]?.let { pokemon ->
+                            PokemonItem(pokemon = pokemon)
+                        }
+                    }
+
+                    when (pokemonList.loadState.refresh) {
+                        is LoadState.Loading -> {
+                            item {
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator()
+                                }
+                            }
+                        }
+                        is LoadState.Error -> {
+                            item {
+                                ErrorMessage(
+                                    message = "Error loading data",
+                                    onRetry = { pokemonList.retry() }
+                                )
+                            }
+                        }
+                        else -> {}
+                    }
+
+                    if (pokemonList.loadState.append is LoadState.Loading) {
                         item {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center
                             ) {
                                 CircularProgressIndicator()
                             }
-                        }
-                    }
-                    is LoadState.Error -> {
-                        item {
-                            ErrorMessage(
-                                message = "Error loading data",
-                                onRetry = { pokemonList.retry() }
-                            )
-                        }
-                    }
-                    else -> {}
-                }
-
-                if (pokemonList.loadState.append is LoadState.Loading) {
-                    item {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
                         }
                     }
                 }
@@ -107,7 +124,8 @@ fun PokemonListScreen(
 
             PullToRefreshIndicator(
                 refreshing = pokemonList.loadState.refresh is LoadState.Loading,
-                onRefresh = { pokemonList.refresh() }  // Передаем функцию обновления
+                onRefresh = { pokemonList.refresh() },
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
