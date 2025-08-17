@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Pokemon</string>
+
+        <!-- Для FilterScreen -->
+    <string name="filter">Фильтры</string>
+    <string name="apply_filters">Применить фильтры</string>
+
+        <!-- Для PokemonListScreen -->
+    <string name="pokemon_list">Список покемонов</string>
+
+        <!-- Дополнительные строки которые могут понадобиться -->
+    <string name="search_hint">Поиск покемонов...</string>
+    <string name="no_results">Ничего не найдено</string>
+
+</resources>
