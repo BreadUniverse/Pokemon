@@ -20,32 +20,31 @@ fun PullToRefreshIndicator(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .zIndex(1f)
-    ) {
-        if (refreshing) {
+    if (refreshing) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .zIndex(1f),
+            contentAlignment = Alignment.TopCenter
+        ) {
             CircularProgressIndicator(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(16.dp),
+                modifier = Modifier.padding(16.dp),
                 color = MaterialTheme.colorScheme.primary
             )
         }
+    }
 
-        // Добавляем невидимую область для pull-to-refresh жеста
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
                 .pointerInput(Unit) {
                     detectVerticalDragGestures { change, dragAmount ->
-                        if (dragAmount > 20 && !refreshing) { // Порог для активации
+                        if (dragAmount > 20 && !refreshing) {
                             onRefresh()
                         }
                     }
                 }
         )
     }
-}

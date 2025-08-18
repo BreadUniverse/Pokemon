@@ -13,7 +13,7 @@ import com.test.pokemon.data.local.entity.PokemonTypeEntity
 
 @Database(
     entities = [PokemonEntity::class, PokemonTypeEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 

@@ -1,5 +1,6 @@
 package com.test.pokemon.data.repository
 
+import android.content.Context
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -17,7 +18,8 @@ import javax.inject.Inject
 
 class PokemonRepositoryImpl @Inject constructor(
     private val api: PokeApi,
-    private val dao: PokemonDao
+    private val dao: PokemonDao,
+    private val context: Context
 ) : PokemonRepository {
 
     override fun getPokemons(query: String): Flow<PagingData<Pokemon>> {
@@ -28,7 +30,7 @@ class PokemonRepositoryImpl @Inject constructor(
                 initialLoadSize = PAGE_SIZE * 2
             ),
             pagingSourceFactory = {
-                PokemonPagingSource(api, dao, query) // Используем наш PagingSource
+                PokemonPagingSource(api, dao, query, context) // Передаем контекст
             }
         ).flow.map { pagingData ->
             pagingData.map { it.toPokemon() }
@@ -40,13 +42,11 @@ class PokemonRepositoryImpl @Inject constructor(
     }
 
     override suspend fun refreshPokemons() {
-        // Clear old cache (older than 1 day)
         dao.clearOldCache(System.currentTimeMillis() - 24 * 60 * 60 * 1000)
 
-        // Load first page to trigger remote refresh
         val pokemonList = api.getPokemonList(offset = 0, limit = PAGE_SIZE)
         val pokemonEntities = pokemonList.results.map { it.toPokemonEntity() }
-        //dao.insertPokemons(pokemonEntities)
+        dao.insertPokemons(pokemonEntities)
     }
 
     companion object {

@@ -23,6 +23,11 @@ import com.test.pokemon.presentation.components.FilterButton
 import com.test.pokemon.presentation.components.PullToRefreshIndicator
 import com.test.pokemon.presentation.components.SearchBar
 import com.test.pokemon.presentation.navigation.Screen
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,10 +37,28 @@ fun PokemonListScreen(
 ) {
     val searchQuery by viewModel.searchQuery.collectAsState()
     val pokemonList = viewModel.pokemonList.collectAsLazyPagingItems()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
     var isSearching by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState()}
+    val errorMessage by viewModel.errorMessage.collectAsState()
+
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null) {
+            snackbarHostState.showSnackbar(
+                message = errorMessage!!,
+                duration = SnackbarDuration.Short
+            )
+            viewModel.clearErrorMessage()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -48,7 +71,10 @@ fun PokemonListScreen(
                 ),
                 navigationIcon = {
                     if (isSearching) {
-                        IconButton(onClick = { isSearching = false }) {
+                        IconButton(onClick = {
+                            isSearching = false
+                            //viewModel.onBackFromSearch()
+                        }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
                     }
@@ -102,7 +128,7 @@ fun PokemonListScreen(
                             item {
                                 ErrorMessage(
                                     message = "Error loading data",
-                                    onRetry = { pokemonList.retry() }
+                                    onRetry = { viewModel.refresh() }
                                 )
                             }
                         }
@@ -123,9 +149,8 @@ fun PokemonListScreen(
             }
 
             PullToRefreshIndicator(
-                refreshing = pokemonList.loadState.refresh is LoadState.Loading,
-                onRefresh = { pokemonList.refresh() },
-                modifier = Modifier.fillMaxWidth()
+                refreshing = isRefreshing || pokemonList.loadState.refresh is LoadState.Loading,
+                onRefresh = { viewModel.refresh() }
             )
         }
     }
